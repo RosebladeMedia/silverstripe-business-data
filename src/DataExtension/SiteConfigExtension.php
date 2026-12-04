@@ -290,18 +290,24 @@ class SiteConfigExtension extends \SilverStripe\Core\Extension
 	//--------------------------------------------------------------------------
 
 	/**
-	 * Returns an array of data suitable for microdata markup
+	 * Returns an array of data suitable for microdata markup. Empty when no
+	 * schema type has been chosen, as JSON-LD without an @type is invalid.
 	 *
 	 * @return array
 	 */
 	public function getMicroDataSchemaData(): array
 	{
-		$data = [
+		if (!$this->getOwner()->BusinessDataMainSchema)
+		{
+			return [];
+		}
+
+		$data = array_filter([
 			'@context'          =>  'http://schema.org',
 			'@type'             =>  $this->getOwner()->BusinessDataMainSchema,
 			'@id'               =>  $this->getOwner()->BusinessDataSubSchema,
 			'mainEntityOfPage'  =>  $this->getOwner()->SiteURL,
-		];
+		]);
 
 		/** Add in the basics from the SiteConfig */
 		if ($this->getOwner()->BusinessDataSiteName)
@@ -414,7 +420,7 @@ class SiteConfigExtension extends \SilverStripe\Core\Extension
 	}
 
 	/** Returns the schema type */
-	public function getMicroDataSchemaType($baseTypeOnly = false): string
+	public function getMicroDataSchemaType($baseTypeOnly = false): ?string
 	{
 		return ($this->getOwner()->BusinessDataSubSchema && !$baseTypeOnly)
 			? $this->getOwner()->BusinessDataSubSchema
