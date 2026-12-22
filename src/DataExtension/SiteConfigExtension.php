@@ -19,6 +19,7 @@ use Sheadawson\DependentDropdown\Forms\DependentDropdownField;
 
 use SilverStripe\AssetAdmin\Forms\UploadField;
 use SilverStripe\Assets\Image;
+use SilverStripe\Control\Director;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\EmailField;
@@ -302,12 +303,19 @@ class SiteConfigExtension extends \SilverStripe\Core\Extension
 			return [];
 		}
 
-		$data = array_filter([
-			'@context'          =>  'http://schema.org',
-			'@type'             =>  $this->getOwner()->BusinessDataMainSchema,
-			'@id'               =>  $this->getOwner()->BusinessDataSubSchema,
-			'mainEntityOfPage'  =>  $this->getOwner()->SiteURL,
-		]);
+		/** The site's home page, with a trailing slash */
+		$siteURL = rtrim(Director::absoluteBaseURL(), '/') . '/';
+
+		/**
+		 * The "More specific type" (e.g. SportsActivityLocation), if one is chosen, is the
+		 * @type. @id is a URL naming this entity, so other JSON-LD can refer to it.
+		 */
+		$data = [
+			'@context'          =>  'https://schema.org',
+			'@type'             =>  $this->getOwner()->getMicroDataSchemaType(),
+			'@id'               =>  $siteURL . '#' . strtolower((string) $this->getOwner()->BusinessDataMainSchema),
+			'mainEntityOfPage'  =>  $siteURL,
+		];
 
 		/** Add in the basics from the SiteConfig */
 		if ($this->getOwner()->BusinessDataSiteName)
@@ -333,10 +341,7 @@ class SiteConfigExtension extends \SilverStripe\Core\Extension
 			];
 		}
 
-		if ($this->getOwner()->SiteURL)
-		{
-			$data['url'] = $this->getOwner()->SiteURL;
-		}
+		$data['url'] = $siteURL;
 
 		/** Check that we at least have part of the address */
 		if ($this->getOwner()->BusinessDataStreetAddress || $this->getOwner()->BusinessDataAddressLocality || $this->getOwner()->BusinessDataPostalCode)
